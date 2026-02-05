@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TradeMaster Pro</title>
+    
+    <!-- Configuración Tailwind para Dark Mode manual -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class', // Activa el modo manual por clase
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            850: '#151e32', // Un tono intermedio para dark mode
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Iconos -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        
+        /* Slider personalizado (adapta colores con CSS variables o clases Tailwind) */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #6366f1;
+            cursor: pointer;
+            margin-top: -7px;
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            /* El color del track se maneja via Tailwind classes en el elemento */
+            border-radius: 2px;
+        }
+        
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+
+        .gradient-text {
+            background: linear-gradient(to right, #6366f1, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        /* Animaciones para alertas */
+        .liq-warning {
+            animation: pulse-red 2s infinite;
+        }
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-slate-800 dark:bg-[#0b1121] dark:text-[#e2e8f0] min-h-screen flex flex-col items-center pb-24 transition-colors duration-300">
+
+    <!-- Header -->
+    <header class="w-full max-w-md px-6 py-5 bg-white/90 dark:bg-slate-900/80 backdrop-blur-md sticky top-0 z-20 border-b border-gray-200 dark:border-slate-800 transition-colors duration-300">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="text-xl font-bold tracking-tight">Trade<span class="gradient-text">Master</span></h1>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <!-- Theme Toggle -->
+                <button onclick="toggleTheme()" class="p-2 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition text-slate-600 dark:text-slate-300">
+                    <i id="theme-icon" data-lucide="sun" class="w-4 h-4 hidden dark:block"></i> <!-- Sol en Dark Mode -->
+                    <i id="theme-icon-moon" data-lucide="moon" class="w-4 h-4 block dark:hidden"></i> <!-- Luna en Light Mode -->
+                </button>
+
+                <!-- Language Switcher -->
+                <button onclick="toggleLanguage()" class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-600 transition text-xs font-bold text-slate-600 dark:text-slate-300">
+                    <i data-lucide="globe" class="w-3 h-3"></i>
+                    <span id="lang-display">ES</span>
+                </button>
+            </div>
+        </div>
+        
+        <div class="flex mt-4 space-x-2 text-sm font-semibold bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
+            <button onclick="switchTab('calc')" id="btn-tab-calc" class="py-2 flex-1 rounded-lg transition-all shadow-sm bg-white text-indigo-600 dark:bg-slate-700 dark:text-white" data-i18n="tab_calc">Calculadora</button>
+            <button onclick="switchTab('risk')" id="btn-tab-risk" class="py-2 flex-1 rounded-lg transition-all text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200" data-i18n="tab_risk">Gestión de Riesgo</button>
+        </div>
+    </header>
+
+    <main class="w-full max-w-md p-4 space-y-5 flex-1 relative">
+        
+        <!-- === SECCIÓN 1: CALCULADORA === -->
+        <div id="section-calc" class="space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            
+            <!-- Long/Short -->
+            <div class="bg-white dark:bg-slate-800 p-1 rounded-xl flex relative shadow-sm border border-gray-200 dark:border-slate-700">
+                <div id="active-bg" class="absolute w-1/2 h-[calc(100%-8px)] top-1 bg-green-500 rounded-lg transition-all duration-300 ease-in-out left-1 shadow-md"></div>
+                <button onclick="setDirection('long')" class="w-1/2 py-2.5 text-sm font-bold relative z-10 transition-colors text-white" id="btn-long">LONG</button>
+                <button onclick="setDirection('short')" class="w-1/2 py-2.5 text-sm font-bold relative z-10 transition-colors text-slate-500 dark:text-slate-400" id="btn-short">SHORT</button>
+            </div>
+
+            <!-- Margin -->
+            <div class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-gray-200 dark:border-slate-700 shadow-sm">
+                <label class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase block mb-1" data-i18n="margin">Margen (USDT)</label>
+                <div class="flex items-center">
+                    <span class="text-slate-400 text-lg mr-1">$</span>
+                    <input type="number" id="c-margin" placeholder="100" class="bg-transparent text-xl font-bold w-full focus:outline-none placeholder-slate-300 dark:placeholder-slate-600 text-slate-900 dark:text-white" oninput="calculateStandard()">
+                </div>
+            </div>
+
+            <!-- Apalancamiento -->
+            <div class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-gray-200 dark:border-slate-700 shadow-sm">
+                <label class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase block mb-3" data-i18n="leverage">Apalancamiento</label>
+                
+                <div class="flex items-center gap-3 mb-4">
+                    <button onclick="changeLev('c', -1)" class="w-10 h-10 flex items-center justify-center bg-gray-100 hover:bg-gray-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-slate-700 dark:text-white transition active:scale-95">
+                        <i data-lucide="minus" class="w-4 h-4"></i>
+                    </button>
+                    
+                    <div class="flex-1 relative">
+                        <input type="number" id="c-leverage-input" value="10" min="1" max="125" 
+                               class="w-full bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-600 rounded-lg py-2 text-center text-xl font-bold text-indigo-600 dark:text-indigo-400 focus:outline-none focus:border-indigo-500 transition-colors"
+                               oninput="syncLev('c', this.value, 'input')">
+                        <span class="absolute right-3 top-2.5 text-xs text-slate-400 font-bold">x</span>
+                    </div>
+
+                    <button onclick="changeLev('c', 1)" class="w-10 h-10 flex items-center justify-center bg-gray-100 hover:bg-gray-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-slate-700 dark:text-white transition active:scale-95">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <input type="range" id="c-leverage-slider" min="1" max="125" value="10" step="1" 
+                       class="accent-indigo-500 bg-gray-200 dark:bg-slate-700 rounded-lg h-1"
+                       oninput="syncLev('c', this.value, 'slider')">
+            </div>
+
+            <!-- Precios y Liquidación -->
+            <div class="bg-white dark:bg-slate-800 rounded-xl p-5 border border-gray-200 dark:border-slate-700 shadow-sm space-y-4">
+                <div class="flex justify-between items-end">
+                    <div class="relative w-full mr-4">
+                        <label class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase absolute -top-2 left-0" data-i18n="entry_price">Precio Entrada</label>
+                        <input type="number" id="c-entry" placeholder="0.00" class="bg-transparent text-lg font-bold w-full focus:outline-none border-b border-gray-300 dark:border-slate-600 py-1 placeholder-slate-300 dark:placeholder-slate-600 text-slate-900 dark:text-white" oninput="calculateStandard()">
+                    </div>
+                    <div class="text-right min-w-[100px]">
+                        <label class="text-[10px] text-orange-500 dark:text-orange-400 font-bold uppercase block" data-i18n="liq_price">Precio Liq.</label>
+                        <span id="c-liq-price" class="text-sm font-mono text-orange-600 dark:text-orange-300">--</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-5 pt-2">
+                    <div class="relative">
+                        <label class="text-[10px] text-green-600 dark:text-green-500/80 font-bold uppercase absolute -top-2 left-0" data-i18n="take_profit">Take Profit</label>
+                        <input type="number" id="c-tp" placeholder="0.00" class="bg-transparent text-base font-semibold w-full focus:outline-none border-b border-gray-300 dark:border-slate-600 py-1 placeholder-slate-300 dark:placeholder-slate-600 text-slate-900 dark:text-white" oninput="calculateStandard()">
+                    </div>
+                    <div class="relative">
+                        <label class="text-[10px] text-red-600 dark:text-red-500/80 font-bold uppercase absolute -top-2 left-0" data-i18n="stop_loss">Stop Loss</label>
+                        <input type="number" id="c-sl" placeholder="0.00" class="bg-transparent text-base font-semibold w-full focus:outline-none border-b border-gray-300 dark:border-slate-600 py-1 placeholder-slate-300 dark:placeholder-slate-600 text-slate-900 dark:text-white" oninput="calculateStandard()">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Aviso de Liquidación -->
+            <div id="liq-alert" class="hidden bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/50 p-4 rounded-xl flex items-center gap-3 animate-pulse">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-red-600 dark:text-red-500"></i>
+                <div class="text-xs text-red-700 dark:text-red-200">
+                    <span class="font-bold block" data-i18n="liq_alert_title">¡Cuidado! Liquidación.</span>
+                    <span data-i18n="liq_alert_desc">Tu SL está después de la liquidación.</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 px-2">
+                <input type="checkbox" id="c-fees-toggle" class="w-4 h-4 rounded accent-indigo-500" onchange="calculateStandard()">
+                <label for="c-fees-toggle" class="text-xs text-slate-500 dark:text-slate-400" data-i18n="include_fees">Incluir Fees (0.04% est.)</label>
+            </div>
+
+            <!-- Resultados -->
+            <div id="c-results" class="bg-slate-100 dark:bg-slate-900 rounded-2xl p-6 border border-gray-200 dark:border-slate-800 shadow-xl opacity-50 transition-all">
+                
+                <!-- TP Row -->
+                <div class="flex justify-between items-center mb-4 border-b border-gray-200 dark:border-slate-800 pb-4">
+                    <div class="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wide" data-i18n="profit_tp">Ganancia (TP)</div>
+                    <div class="text-right">
+                        <div class="text-xl font-bold text-green-600 dark:text-green-400" id="c-tp-pnl">+0.00</div>
+                        <div class="text-[11px] text-slate-500" id="c-tp-net">Neto: 0.00</div>
+                    </div>
+                </div>
+
+                <!-- SL Row -->
+                <div class="flex justify-between items-center">
+                    <div class="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wide" data-i18n="loss_sl">Pérdida (SL)</div>
+                    <div class="text-right">
+                        <div class="text-xl font-bold text-red-600 dark:text-red-400" id="c-sl-pnl">-0.00</div>
+                        <div class="text-[11px] text-slate-500" id="c-sl-net">Neto: 0.00</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- === SECCIÓN 2: RIESGO === -->
+        <div id="section-risk" class="space-y-5 hidden animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div class="bg-indigo-50 dark:bg-indigo-900/20 p-4 rounded-xl border border-indigo-100 dark:border-indigo-500/30">
+                <p class="text-xs text-indigo-800 dark:text-indigo-200 leading-relaxed font-medium" data-i18n="risk_desc">
+                    Calcula el tamaño exacto de tu posición basado en cuánto quieres arriesgar.
+                </p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-gray-200 dark:border-slate-700 shadow-sm">
+                <div class="mb-5">
+                    <label class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase mb-1 block" data-i18n="balance">Balance Cuenta</label>
+                    <div class="flex items-center">
+                        <span class="text-slate-400 text-lg mr-1">$</span>
+                        <input type="number" id="r-balance" placeholder="1000" class="bg-transparent text-xl font-bold w-full focus:outline-none placeholder-slate-300 dark:placeholder-slate-600 text-slate-900 dark:text-white" oninput="calculateRisk()">
+                    </div>
+                </div>
+                
+                <div>
+                    <div class="flex justify-between">
+                        <label class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase mb-1 block" data-i18n="risk_amt">Riesgo ($)</label>
+                        <span class="text-xs font-bold text-red-500 dark:text-red-400" id="r-risk-amt">$0.00</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <input type="range" id="r-percent" min="0.1" max="10" step="0.1" value="1" 
+                               class="accent-red-500 bg-gray-200 dark:bg-slate-700 rounded-lg h-1 w-full"
+                               oninput="calculateRisk()">
+                        <span class="text-sm font-bold w-12 text-right text-slate-700 dark:text-white" id="r-percent-display">1.0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Apalancamiento Risk -->
+             <div class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-gray-200 dark:border-slate-700 shadow-sm">
+                <label class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase block mb-3" data-i18n="leverage_desired">Apalancamiento Deseado</label>
+                
+                <div class="flex items-center gap-3 mb-4">
+                    <button onclick="changeLev('r', -1)" class="w-10 h-10 flex items-center justify-center bg-gray-100 hover:bg-gray-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-slate-700 dark:text-white transition active:scale-95">
+                        <i data-lucide="minus" class="w-4 h-4"></i>
+                    </button>
+                    
+                    <div class="flex-1 relative">
+                        <input type="number" id="r-leverage-input" value="10" min="1" max="125" 
+                               class="w-full bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-600 rounded-lg py-2 text-center text-xl font-bold text-indigo-600 dark:text-indigo-400 focus:outline-none focus:border-indigo-500 transition-colors"
+                               oninput="syncLev('r', this.value, 'input')">
+                        <span class="absolute right-3 top-2.5 text-xs text-slate-400 font-bold">x</span>
+                    </div>
+
+                    <button onclick="changeLev('r', 1)" class="w-10 h-10 flex items-center justify-center bg-gray-100 hover:bg-gray-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-slate-700 dark:text-white transition active:scale-95">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <input type="range" id="r-leverage-slider" min="1" max="125" value="10" step="1" 
+                       class="accent-indigo-500 bg-gray-200 dark:bg-slate-700 rounded-lg h-1"
+                       oninput="syncLev('r', this.value, 'slider')">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-gray-200 dark:border-slate-700 shadow-sm">
+                    <label class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase block mb-1" data-i18n="entry_price">Entrada</label>
+                    <input type="number" id="r-entry" placeholder="0.00" class="bg-transparent text-lg font-bold w-full focus:outline-none text-slate-900 dark:text-white placeholder-slate-300 dark:placeholder-slate-600" oninput="calculateRisk()">
+                </div>
+                <div class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-gray-200 dark:border-slate-700 shadow-sm">
+                    <label class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase block mb-1" data-i18n="stop_loss">Stop Loss</label>
+                    <input type="number" id="r-sl" placeholder="0.00" class="bg-transparent text-lg font-bold w-full focus:outline-none text-red-500 dark:text-red-400 placeholder-slate-300 dark:placeholder-slate-600" oninput="calculateRisk()">
+                </div>
+            </div>
+
+            <div id="r-results" class="bg-gradient-to-br from-indigo-600 to-slate-800 dark:from-indigo-900 dark:to-slate-900 rounded-2xl p-6 border border-indigo-200 dark:border-indigo-500/30 shadow-xl opacity-50 text-white">
+                <div class="flex flex-col items-center justify-center mb-1">
+                    <span class="text-indigo-100 dark:text-slate-400 text-xs mb-1" data-i18n="margin_required">Margen Requerido</span>
+                    <span class="text-4xl font-bold text-white tracking-tight" id="r-result-margin">0.00 USDT</span>
+                    <div class="mt-3 px-3 py-1 bg-black/20 rounded-full">
+                        <span class="text-[11px] text-indigo-100 dark:text-slate-400" id="r-lev-rec">Apalancamiento Rec: 1x</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+    
+    <!-- Ad Space -->
+    <div class="fixed bottom-0 w-full max-w-md bg-white dark:bg-slate-900 border-t border-gray-200 dark:border-slate-800 p-2 z-30 transition-colors duration-300">
+        <div class="w-full h-[50px] bg-gray-100 dark:bg-slate-800 flex items-center justify-center rounded border border-gray-300 dark:border-slate-700 border-dashed">
+            <span class="text-[10px] text-slate-400 dark:text-slate-500 font-bold tracking-widest" data-i18n="ad_space">ESPACIO PUBLICIDAD</span>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        
+        // --- Theme Logic ---
+        function toggleTheme() {
+            const html = document.documentElement;
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+            } else {
+                html.classList.add('dark');
+            }
+        }
+
+        // --- Internationalization (i18n) ---
+        let currentLang = 'es';
+        
+        const translations = {
+            es: {
+                tab_calc: "Calculadora",
+                tab_risk: "Gestión de Riesgo",
+                margin: "Margen (USDT)",
+                leverage: "Apalancamiento",
+                leverage_desired: "Apalancamiento Deseado",
+                entry_price: "Precio Entrada",
+                liq_price: "Precio Liq.",
+                take_profit: "Take Profit",
+                stop_loss: "Stop Loss",
+                liq_alert_title: "¡Cuidado! Liquidación.",
+                liq_alert_desc: "Tu SL está después de la liquidación.",
+                include_fees: "Incluir Fees (0.04% est.)",
+                profit_tp: "Ganancia (TP)",
+                loss_sl: "Pérdida (SL)",
+                net: "Neto",
+                no_fees: "Sin comisiones",
+                risk_desc: "Calcula el tamaño exacto de tu posición basado en cuánto quieres arriesgar.",
+                balance: "Balance Cuenta",
+                risk_amt: "Riesgo ($)",
+                margin_required: "Margen Requerido",
+                lev_rec_safe: "Apalancamiento Seguro",
+                lev_rec_danger: "Peligro: muy alto. Sugerido",
+                limit_sugg: "Límite sugerido",
+                ad_space: "ESPACIO PUBLICIDAD",
+                liq_loss: "Pérdida Total del Margen"
+            },
+            en: {
+                tab_calc: "Calculator",
+                tab_risk: "Risk Manager",
+                margin: "Margin (USDT)",
+                leverage: "Leverage",
+                leverage_desired: "Desired Leverage",
+                entry_price: "Entry Price",
+                liq_price: "Liq. Price",
+                take_profit: "Take Profit",
+                stop_loss: "Stop Loss",
+                liq_alert_title: "Warning! Liquidation.",
+                liq_alert_desc: "Your SL is past liquidation price.",
+                include_fees: "Include Fees (0.04% est.)",
+                profit_tp: "Profit (TP)",
+                loss_sl: "Loss (SL)",
+                net: "Net",
+                no_fees: "No fees",
+                risk_desc: "Calculate exact position size based on how much you want to risk.",
+                balance: "Account Balance",
+                risk_amt: "Risk ($)",
+                margin_required: "Required Margin",
+                lev_rec_safe: "Safe Leverage",
+                lev_rec_danger: "Danger: too high. Suggested",
+                limit_sugg: "Suggested limit",
+                ad_space: "ADVERTISEMENT SPACE",
+                liq_loss: "Total Margin Loss"
+            }
+        };
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'es' ? 'en' : 'es';
+            document.getElementById('lang-display').innerText = currentLang.toUpperCase();
+            
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (translations[currentLang][key]) {
+                    el.innerText = translations[currentLang][key];
+                }
+            });
+
+            calculateStandard();
+            calculateRisk();
+        }
+
+        // --- Core Logic ---
+        let direction = 'long';
+        let currentTab = 'calc';
+
+        function switchTab(tab) {
+            currentTab = tab;
+            const btnCalc = document.getElementById('btn-tab-calc');
+            const btnRisk = document.getElementById('btn-tab-risk');
+            const secCalc = document.getElementById('section-calc');
+            const secRisk = document.getElementById('section-risk');
+
+            if (tab === 'calc') {
+                secCalc.classList.remove('hidden');
+                secRisk.classList.add('hidden');
+                
+                // Estilos para Tab Activo / Inactivo
+                btnCalc.className = "py-2 flex-1 rounded-lg transition-all shadow-sm bg-white text-indigo-600 dark:bg-slate-700 dark:text-white font-bold";
+                btnRisk.className = "py-2 flex-1 rounded-lg transition-all text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200";
+            } else {
+                secCalc.classList.add('hidden');
+                secRisk.classList.remove('hidden');
+
+                btnCalc.className = "py-2 flex-1 rounded-lg transition-all text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200";
+                btnRisk.className = "py-2 flex-1 rounded-lg transition-all shadow-sm bg-white text-indigo-600 dark:bg-slate-700 dark:text-white font-bold";
+            }
+        }
+
+        function setDirection(dir) {
+            direction = dir;
+            const bg = document.getElementById('active-bg');
+            const btnLong = document.getElementById('btn-long');
+            const btnShort = document.getElementById('btn-short');
+
+            if (dir === 'long') {
+                bg.style.left = '4px'; 
+                bg.classList.remove('bg-red-500');
+                bg.classList.add('bg-green-500');
+                
+                btnLong.classList.remove('text-slate-500', 'dark:text-slate-400');
+                btnLong.classList.add('text-white');
+                
+                btnShort.classList.remove('text-white');
+                btnShort.classList.add('text-slate-500', 'dark:text-slate-400');
+            } else {
+                bg.style.left = 'calc(50% - 4px)'; 
+                bg.classList.remove('bg-green-500');
+                bg.classList.add('bg-red-500');
+                
+                btnLong.classList.remove('text-white');
+                btnLong.classList.add('text-slate-500', 'dark:text-slate-400');
+                
+                btnShort.classList.remove('text-slate-500', 'dark:text-slate-400');
+                btnShort.classList.add('text-white');
+            }
+            calculateStandard();
+        }
+
+        function syncLev(prefix, val, source) {
+            let v = parseInt(val);
+            if (isNaN(v)) v = 1;
+            if (v < 1) v = 1;
+            if (v > 125) v = 125;
+
+            const input = document.getElementById(prefix + '-leverage-input');
+            const slider = document.getElementById(prefix + '-leverage-slider');
+
+            if (source === 'slider') input.value = v;
+            else slider.value = v;
+
+            if(prefix === 'c') calculateStandard();
+            if(prefix === 'r') calculateRisk();
+        }
+
+        function changeLev(prefix, delta) {
+            const input = document.getElementById(prefix + '-leverage-input');
+            let val = parseInt(input.value) || 1;
+            val += delta;
+            if (val < 1) val = 1;
+            if (val > 125) val = 125;
+            input.value = val;
+            syncLev(prefix, val, 'button');
+        }
+
+        function calculateStandard() {
+            const t = translations[currentLang];
+            const margin = parseFloat(document.getElementById('c-margin').value) || 0;
+            const lev = parseFloat(document.getElementById('c-leverage-input').value) || 10;
+            const entry = parseFloat(document.getElementById('c-entry').value) || 0;
+            const tp = parseFloat(document.getElementById('c-tp').value) || 0;
+            const sl = parseFloat(document.getElementById('c-sl').value) || 0;
+            const includeFees = document.getElementById('c-fees-toggle').checked;
+            
+            const liqAlert = document.getElementById('liq-alert');
+            const resDiv = document.getElementById('c-results');
+
+            if(!margin || !entry) {
+                resDiv.style.opacity = '0.5';
+                document.getElementById('c-liq-price').innerText = "--";
+                return;
+            }
+            resDiv.style.opacity = '1';
+
+            let liqPrice = 0;
+            if (direction === 'long') liqPrice = entry * (1 - (1/lev));
+            else liqPrice = entry * (1 + (1/lev));
+            
+            if (liqPrice < 0) liqPrice = 0;
+            document.getElementById('c-liq-price').innerText = liqPrice.toFixed(2);
+
+            const positionSize = margin * lev;
+            const coinAmount = positionSize / entry;
+            
+            const feeRate = 0.0004; 
+            const calcFee = (exitPrice) => {
+                if (!includeFees) return 0;
+                return (positionSize + (exitPrice * coinAmount)) * feeRate;
+            };
+
+            let isLiquidated = false;
+            if (sl > 0) {
+                if (direction === 'long' && sl <= liqPrice) isLiquidated = true;
+                if (direction === 'short' && sl >= liqPrice) isLiquidated = true;
+            }
+
+            if (isLiquidated) {
+                liqAlert.classList.remove('hidden');
+                const loss = margin;
+                document.getElementById('c-sl-pnl').innerText = "-" + loss.toFixed(2) + " (Liq)";
+                document.getElementById('c-sl-net').innerText = t.liq_loss; 
+                document.getElementById('c-sl-pnl').className = "text-xl font-bold text-red-600 dark:text-red-500";
+            } else {
+                liqAlert.classList.add('hidden');
+                if (sl) {
+                    let rawPnL = 0;
+                    if (direction === 'long') rawPnL = (sl - entry) * coinAmount;
+                    else rawPnL = (entry - sl) * coinAmount;
+
+                    const fee = calcFee(sl);
+                    const netPnL = rawPnL - fee;
+
+                    document.getElementById('c-sl-pnl').innerText = rawPnL.toFixed(2);
+                    document.getElementById('c-sl-net').innerText = includeFees ? `${t.net}: ${netPnL.toFixed(2)}` : t.no_fees;
+                    document.getElementById('c-sl-pnl').className = "text-xl font-bold text-red-600 dark:text-red-400";
+                }
+            }
+
+            if (tp) {
+                let rawPnL = 0;
+                if (direction === 'long') rawPnL = (tp - entry) * coinAmount;
+                else rawPnL = (entry - tp) * coinAmount;
+
+                const fee = calcFee(tp);
+                const netPnL = rawPnL - fee;
+
+                document.getElementById('c-tp-pnl').innerText = (rawPnL >= 0 ? '+' : '') + rawPnL.toFixed(2);
+                document.getElementById('c-tp-net').innerText = includeFees ? `${t.net}: ${netPnL.toFixed(2)}` : t.no_fees;
+            }
+        }
+
+        function calculateRisk() {
+            const t = translations[currentLang];
+            const balance = parseFloat(document.getElementById('r-balance').value) || 0;
+            const riskPerc = parseFloat(document.getElementById('r-percent').value) || 1;
+            const entry = parseFloat(document.getElementById('r-entry').value) || 0;
+            const sl = parseFloat(document.getElementById('r-sl').value) || 0;
+            const lev = parseFloat(document.getElementById('r-leverage-input').value) || 10;
+
+            document.getElementById('r-percent-display').innerText = riskPerc.toFixed(1) + '%';
+            const riskAmount = balance * (riskPerc / 100);
+            document.getElementById('r-risk-amt').innerText = '$' + riskAmount.toFixed(2);
+            
+            const resDiv = document.getElementById('r-results');
+            if (!balance || !entry || !sl || entry === sl) {
+                resDiv.style.opacity = '0.5';
+                return;
+            }
+            resDiv.style.opacity = '1';
+
+            const priceDiffPct = Math.abs((entry - sl) / entry);
+            const positionSize = riskAmount / priceDiffPct;
+            
+            const maxLev = 1 / priceDiffPct;
+            const safeLev = Math.floor(maxLev * 0.9);
+            
+            const requiredMargin = positionSize / lev; 
+
+            document.getElementById('r-result-margin').innerText = requiredMargin.toLocaleString('en-US', {style: 'currency', currency: 'USD'});
+            
+            const levRecEl = document.getElementById('r-lev-rec');
+            if (lev > maxLev) {
+                levRecEl.innerText = `⚠️ ${t.lev_rec_danger} <${safeLev}x`;
+                levRecEl.className = "text-[10px] text-red-200 mt-1 font-bold"; // Siempre texto claro en fondo dark/blue
+            } else {
+                levRecEl.innerText = `${t.lev_rec_safe} (${t.limit_sugg}: ${safeLev}x)`;
+                levRecEl.className = "text-[10px] text-indigo-100 dark:text-green-300 mt-1";
+            }
+        }
+    </script>
+</body>
+</html>
